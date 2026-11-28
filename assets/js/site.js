@@ -206,6 +206,7 @@
       var first = v('name').split(' ')[0], topic = v('topic') || form.getAttribute('data-topic') || 'General enquiry';
       var done = function (mailto) {
         var ev = { event: 'generate_lead', form_id: formId, enquiry_topic: topic };
+        if (f.interest) ev.enquiry_interest = v('interest');
         Object.keys(camp).forEach(function (k) { ev[k] = camp[k]; });
         dl.push(ev);
         $('.okname', ok).textContent = first;
@@ -226,6 +227,8 @@
       } else {
         var lines = ['Enquiry: ' + topic, 'Name: ' + v('name'), 'Company: ' + v('company'), 'Email: ' + v('email'), 'Phone: ' + v('phone')];
         if (f.fleet) lines.push('Fleet size: ' + v('fleet'));
+        if (f.postcode) lines.push('Site postcode: ' + v('postcode'));
+        if (f.interest) lines.push('Also interested in: ' + v('interest'));
         lines.push('', v('message'));
         if (camp.utm_campaign || camp.utm_source) lines.push('', 'Source: ' + [camp.utm_source, camp.utm_medium, camp.utm_campaign].filter(Boolean).join(' / '));
         var subject = form.getAttribute('data-subject') || ('Website enquiry: ' + topic);
@@ -244,9 +247,35 @@
     btn.addEventListener('click', function () {
       box.classList.add('playing'); v.controls = true;
       var p = v.play(); if (p && p.catch) p.catch(function () {});
-      dl.push({ event: 'video_start', video_title: 'CreteAway+', page_path: location.pathname });
+      dl.push({ event: 'video_start', video_title: 'Crete-Away+', page_path: location.pathname });
     });
-    v.addEventListener('ended', function () { dl.push({ event: 'video_complete', video_title: 'CreteAway+', page_path: location.pathname }); });
+    v.addEventListener('ended', function () { dl.push({ event: 'video_complete', video_title: 'Crete-Away+', page_path: location.pathname }); });
+  });
+
+  /* ---------- Before / after slider ---------- */
+  $$('.ba').forEach(function (box) {
+    var r = $('.ba-range', box);
+    if (!r) return;
+    var moved = false;
+    r.addEventListener('input', function () {
+      box.style.setProperty('--pos', r.value + '%');
+      if (!moved) { moved = true; dl.push({ event: 'compare_slider', page_path: location.pathname }); }
+    });
+  });
+
+  /* ---------- Outbound clicks to the Crete-Away+ online store ---------- */
+  d.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-shop]');
+    if (!a) return;
+    dl.push({ event: 'shop_click', shop: 'creteaway.com.au', placement: a.getAttribute('data-shop'), link_url: a.href, page_path: location.pathname });
+  });
+
+  /* ---------- Buttons that preselect an enquiry option ---------- */
+  d.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-interest]');
+    if (!a) return;
+    var sel = d.getElementById('f-interest'), want = a.getAttribute('data-interest');
+    if (sel) $$('option', sel).forEach(function (o) { if (o.textContent === want) sel.value = o.textContent; });
   });
 
   /* ---------- Jump to the form: focus the first field ---------- */
